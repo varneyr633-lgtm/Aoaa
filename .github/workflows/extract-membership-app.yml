@@ -1,0 +1,48 @@
+name: Extract AOAA membership app archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/membership-application-2026-12-23
+
+      - name: Extract app source into its own folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="AOAA-membership-application-update.zip"
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "Could not find $ARCHIVE at the repository root."
+            exit 1
+          fi
+
+          mkdir -p /tmp/aoaa-extract
+          unzip -q "$ARCHIVE" -d /tmp/aoaa-extract
+          PROJECT_DIR="$(find /tmp/aoaa-extract -type f -name package.json -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "No package.json found inside the archive."
+            find /tmp/aoaa-extract -maxdepth 4 -type f | head -n 50
+            exit 1
+          fi
+
+          mkdir -p aoaa-membership-app
+          cp -a "$PROJECT_DIR"/. aoaa-membership-app/
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aoaa-membership-app
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Add AOAA membership app source to preview branch"
+          git push origin HEAD:preview/membership-application-2026-12-23
