@@ -1,0 +1,47 @@
+name: Unpack membership app preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/membership-application-2026-12-23
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract uploaded archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f AOAA-membership-application-update.zip
+          mkdir -p /tmp/aoaa-unpack
+          unzip -q AOAA-membership-application-update.zip -d /tmp/aoaa-unpack
+          APP_DIR="$(find /tmp/aoaa-unpack -type f -name package.json -printf '%h\n' | head -n 1)"
+          test -n "$APP_DIR"
+          test -d "$APP_DIR/src"
+          test -d "$APP_DIR/public"
+          mkdir -p aoaa-membership-app
+          cp -a "$APP_DIR"/. aoaa-membership-app/
+          echo "Extracted app files:"
+          find aoaa-membership-app -maxdepth 3 -type f | sort
+
+      - name: Commit extracted source to preview branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aoaa-membership-app
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Add membership application source to preview"
+          git push origin HEAD:preview/membership-application-2026-12-23
