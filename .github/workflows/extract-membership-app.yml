@@ -1,7 +1,12 @@
 name: Extract AOAA membership app archive
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - preview/membership-application-2026-12-23
+    paths:
+      - .github/workflows/extract-membership-app.yml
+      - AOAA-membership-application-update.zip
 
 permissions:
   contents: write
