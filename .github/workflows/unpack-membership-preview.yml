@@ -1,6 +1,9 @@
 name: Unpack membership app preview
 
 on:
+  push:
+    branches:
+      - preview/membership-application-2026-12-23
   workflow_dispatch:
 
 permissions:
